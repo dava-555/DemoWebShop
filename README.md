@@ -1,40 +1,31 @@
-# DemoWebShop
+# Demo Web Shop — Selenium и pytest
 
-UI-тесты [Demo Web Shop](https://demowebshop.tricentis.com/) на Python, Selenium и pytest. Задания 5 и 6.
+Четыре UI-теста для https://demowebshop.tricentis.com/. Каждый запускается в своём профиле Chrome. Полный прогон создаёт два тестовых аккаунта с уникальными адресами на example.com. Тест входа регистрирует своего пользователя и выходит перед повторным входом. Тест удаления самостоятельно добавляет книгу и проверяет её наличие.
 
-## Запуск в Windows
+## Запуск в PowerShell
 
-Установите Python 3.12 и Chrome. Откройте PowerShell в папке с conftest.py. Для первого запуска нужен интернет, чтобы Selenium Manager подобрал драйвер.
+Установите Python 3.12 и Chrome. Откройте терминал в каталоге с conftest.py. Нужен интернет для магазина и подбора драйвера через Selenium Manager.
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m pytest -v -s
 ```
 
-Отдельный запуск удаления без окна браузера
+Отдельная проверка удаления без окна браузера
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/test_cart.py::test_remove_from_cart -v --headless
+.\.venv\Scripts\python.exe -m pytest -v -s --headless tests/test_cart.py::TestCart::test_remove_from_cart
 ```
 
-## Структура и проверки
+## Как устроен проект
 
-- models/user.py хранит модель пользователя. Фикстуры в conftest.py создают уникальные данные и новый браузер для каждого теста.
-- pages содержит локаторы и действия. BasePage использует WebDriverWait для поиска, кликов и заполнения полей.
-- tests/test_registration.py проверяет текст Your registration completed.
-- tests/test_login.py регистрирует отдельного пользователя в фикстуре, выходит из аккаунта и проверяет видимость Log out после входа. Полный прогон создаёт два тестовых аккаунта на сайте.
-- tests/test_cart.py проверяет точное название книги Computing and Internet. Для удаления фикстура сама добавляет книгу и проверяет её наличие. После обновления корзины тест проверяет отсутствие книги.
+- В models находится модель пользователя. В pages хранятся локаторы, действия и явные ожидания. Проверки результатов находятся в tests.
+- В conftest.py область session задаёт общий журнал, module даёт один слушатель без состояния на модуль, class задаёт название книги для TestCart, function изолирует браузер, аккаунт и подготовку корзины.
+- utils/logger_config.py задаёт вывод INFO в консоль и DEBUG в logs. Ключ -s показывает сообщения сразу. utils/selenium_listener.py получает события через EventFiringWebDriver. Значения полей в журнал не записываются.
+- При ошибке подготовки (setup) или проверки (call) pytest сохраняет PNG в screenshots, если браузер доступен. Ошибки запуска Chrome и завершения (teardown) остаются без снимка. Не публикуйте снимки с персональными данными.
+- Для проверки продолжения временно измените ожидаемый текст регистрации и выполните python -m pytest -v -s tests/test_registration.py tests/test_cart.py в активированном окружении. Проверьте снимок и запуск обоих тестов корзины, затем верните исходный текст. Ключ -x останавливает прогон при первой ошибке, поэтому его использовать не нужно.
 
-## Публикация через GitHub CLI
+## GitHub Actions
 
-Если вы распаковали исходники без истории Git, выполните в папке проекта следующие команды. Вариант с --public открывает доступ всем. Для закрытого репозитория замените его на --private и предоставьте преподавателю доступ отдельно.
-
-```shell
-gh auth login
-git init -b main
-git add .
-git commit -m "Demo Web Shop POM tasks 5 and 6"
-gh repo create DemoWebShop --public --source=. --remote=origin --push
-gh repo view --json url -q .url
-```
+При размещении содержимого папки в корне репозитория включите скрытую папку .github. В разделе Actions выберите Demo Web Shop UI → Run workflow. Запуск ручной. Логи и доступные снимки хранятся в ui-results три дня.

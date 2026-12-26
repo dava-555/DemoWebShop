@@ -5,5 +5,5 @@ from dataclasses import dataclass
 class User:
     email: str
     password: str
-    first_name: str = "Alex"
+    first_name: str = "Dava"
     last_name: str = "Tester"
